@@ -1,0 +1,12 @@
+
+{
+  "name": "CrateStack",
+  "short_name": "CrateStack",
+  "description": "Colorful block puzzle game",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101323",
+  "theme_color": "#101323",
+  "orientation": "portrait",
+  "icons": []
+}
