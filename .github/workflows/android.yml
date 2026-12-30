@@ -1,0 +1,27 @@
+name: CrateStack Android Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Extract CrateStack
+        run: |
+          unzip -q "crate-stack-project (2).zip" -d project
+
+      - name: Inspect Android project
+        run: |
+          echo "PROJECT FILES"
+          find project -maxdepth 5 -type f
+          echo "ROOT GRADLE"
+          cat project/build.gradle
+          echo "APP GRADLE"
+          cat project/app/build.gradle
+          echo "SETTINGS"
+          cat project/settings.gradle
