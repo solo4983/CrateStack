@@ -227,3 +227,556 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101323">
+<link rel="manifest" href="./manifest.json">
+<title>CrateStack</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101323;color:white;
+ font-family:Arial,sans-serif;text-align:center;
+ user-select:none;-webkit-user-select:none;
+ touch-action:pan-y;
+}
+header{
+ display:flex;justify-content:space-between;
+ align-items:center;padding:15px;
+}
+h1{color:#8b9cff;font-size:25px;margin:0}
+button{
+ border:0;border-radius:10px;padding:12px;
+ background:#343c62;color:white;font-weight:bold;
+ cursor:pointer;
+}
+.stats{display:flex;justify-content:space-around;margin:10px}
+.stat{
+ background:#202740;border-radius:12px;
+ padding:12px;min-width:105px;
+}
+.stat strong{
+ display:block;font-size:23px;
+ color:#a6b5ff;margin-top:5px;
+}
+#board{
+ width:min(94vw,440px);aspect-ratio:1;
+ margin:12px auto;display:grid;
+ grid-template-columns:repeat(10,1fr);
+ gap:3px;background:#252d48;
+ padding:5px;border-radius:12px;
+ touch-action:none;
+}
+.cell{background:#151c30;border-radius:4px;aspect-ratio:1}
+.cell.filled{background:var(--c);box-shadow:inset 0 -3px #0003}
+.cell.preview{outline:2px solid white;filter:brightness(1.35)}
+#message{min-height:25px;color:#aab9ff;padding:0 8px}
+#pieces{
+ display:flex;justify-content:space-around;
+ align-items:center;min-height:130px;padding:8px;
+}
+.piece{
+ display:grid;gap:3px;padding:8px;
+ border:2px solid transparent;border-radius:10px;
+ touch-action:none;
+}
+.piece-cell{
+ width:clamp(19px,5.5vw,25px);
+ height:clamp(19px,5.5vw,25px);
+ border-radius:4px;background:var(--c);
+}
+.empty{visibility:hidden}
+.drag-ghost{
+ position:fixed;z-index:20;pointer-events:none;
+ opacity:.9;display:grid;gap:3px;
+ transform:translate(-50%,-50%);
+}
+.drag-ghost .piece-cell{
+ width:clamp(22px,6vw,27px);
+ height:clamp(22px,6vw,27px);
+}
+.controls{padding:10px}
+.modal{
+ display:none;position:fixed;inset:0;
+ background:#000c;align-items:center;
+ justify-content:center;padding:15px;z-index:30;
+}
+.panel{
+ background:#202740;border-radius:18px;
+ padding:22px;width:min(100%,360px);
+ max-height:85vh;overflow:auto;
+}
+.panel h2{margin-top:0}
+.panel button{margin:5px}
+.setting{
+ text-align:left;margin:17px 0;
+}
+.setting label{display:block;margin-bottom:8px}
+.setting input{width:100%}
+input[type=number],input[type=password]{
+ padding:12px;border-radius:8px;
+ border:0;width:100%;margin:8px 0;
+}
+footer{padding:15px;color:#818ba9;font-size:12px}
+body.light{background:#e8edff;color:#18203a}
+body.light .stat,body.light .panel{background:#d3dcf5;color:#18203a}
+body.light #board{background:#bbc7e5}
+body.light .cell{background:#e0e7fa}
+body.light button{background:#586aab;color:white}
+</style>
+</head>
+
+<body>
+<header>
+<h1>🧱 CrateStack</h1>
+<button onclick="openSettings()">⚙ Settings</button>
+</header>
+
+<div class="stats">
+ <div class="stat">SCORE<strong id="score">0</strong></div>
+ <div class="stat">BEST<strong id="best">0</strong></div>
+</div>
+
+<div id="board"></div>
+<p id="message">Drag a block onto the board!</p>
+<div id="pieces"></div>
+
+<div class="controls">
+<button onclick="restart()">↻ Restart Game</button>
+</div>
+
+<footer>CrateStack • Block Puzzle Challenge</footer>
+
+<div class="modal" id="settings">
+<div class="panel">
+<h2>⚙ Game Settings</h2>
+
+<div class="setting">
+<label><input type="checkbox" id="soundOn" checked> Sound effects</label>
+</div>
+
+<div class="setting">
+<label><input type="checkbox" id="musicOn"> Background music</label>
+</div>
+
+<div class="setting">
+<label>Volume: <span id="volumeText">50%</span></label>
+<input type="range" id="volume" min="0" max="100" value="50">
+</div>
+
+<div class="setting">
+<label><input type="checkbox" id="vibration" checked> Vibration</label>
+</div>
+
+<div class="setting">
+<label><input type="checkbox" id="lightMode"> Light theme</label>
+</div>
+
+<button onclick="showDeveloper()">Developer MOD</button>
+<button onclick="closeSettings()">Close</button>
+</div>
+</div>
+
+<div class="modal" id="developer">
+<div class="panel">
+<h2>🔧 Developer MOD</h2>
+
+<div id="login">
+<p>Enter developer PIN</p>
+<input id="pin" type="password" placeholder="Developer PIN">
+<button onclick="login()">Unlock</button>
+</div>
+
+<div id="tools" style="display:none">
+<p>Change score</p>
+<input id="scoreInput" type="number" value="1000">
+<button onclick="setScore()">Set score</button>
+<button onclick="addScore()">+1000 score</button>
+<p><label><input id="infinite" type="checkbox"> Infinite mode</label></p>
+<button onclick="clearBoard()">Clear board</button>
+<button onclick="restart()">Reset game</button>
+</div>
+
+<button onclick="closeDeveloper()">Close</button>
+</div>
+</div>
+
+<script>
+const SIZE=10;
+
+const colors=[
+ "#ff6868","#56a9ff","#ffd45c",
+ "#a77bff","#58d6a0","#ff9a54"
+];
+
+const shapes=[
+ [[0,0]],
+ [[0,0],[0,1]],
+ [[0,0],[0,1],[0,2]],
+ [[0,0],[1,0],[1,1]],
+ [[0,0],[0,1],[1,0],[1,1]],
+ [[0,0],[1,0],[2,0]],
+ [[0,0],[0,1],[0,2],[1,1]],
+ [[0,0],[1,0],[2,0],[2,1]],
+ [[0,0],[0,1],[0,2],[0,3]],
+ [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]],
+ [[0,0],[0,1],[0,2],[1,2],[2,2]],
+ [[0,0],[1,0],[1,1],[2,1]]
+];
+
+let grid=Array(100).fill(null);
+let score=0;
+let best=Number(localStorage.getItem("crateBest")||0);
+let pieces=[];
+let infinite=false;
+let gameOver=false;
+let drag=null;
+let audio=null;
+
+const board=document.getElementById("board");
+const tray=document.getElementById("pieces");
+
+function sound(freq=500,duration=.09){
+ if(!document.getElementById("soundOn").checked)return;
+ try{
+  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==="suspended")audio.resume();
+  let osc=audio.createOscillator();
+  let gain=audio.createGain();
+  osc.frequency.value=freq;
+  gain.gain.value=Number(document.getElementById("volume").value)/100*.12;
+  osc.connect(gain);
+  gain.connect(audio.destination);
+  osc.start();
+  osc.stop(audio.currentTime+duration);
+ }catch(e){}
+}
+
+function vibrate(){
+ if(document.getElementById("vibration").checked &&
+ navigator.vibrate)navigator.vibrate(25);
+}
+
+function say(message){
+ document.getElementById("message").textContent=message;
+}
+
+function makeBoard(){
+ board.innerHTML="";
+ for(let i=0;i<100;i++){
+  let cell=document.createElement("div");
+  cell.className="cell";
+  cell.dataset.index=i;
+  board.appendChild(cell);
+ }
+ draw();
+}
+
+function draw(){
+ [...board.children].forEach((el,i)=>{
+  el.className="cell"+(grid[i]?" filled":"");
+  el.style.setProperty("--c",grid[i]||"");
+ });
+ document.getElementById("score").textContent=score;
+ document.getElementById("best").textContent=best;
+}
+
+function newPieces(){
+ pieces=Array.from({length:3},()=>({
+  shape:shapes[Math.floor(Math.random()*shapes.length)],
+  color:colors[Math.floor(Math.random()*colors.length)]
+ }));
+ drawPieces();
+}
+
+function drawPieces(){
+ tray.innerHTML="";
+ pieces.forEach((p,i)=>{
+  if(!p){
+   let empty=document.createElement("div");
+   empty.style.width="85px";
+   tray.appendChild(empty);
+   return;
+  }
+
+  let wrap=document.createElement("div");
+  wrap.className="piece";
+  wrap.dataset.piece=i;
+
+  let rows=Math.max(...p.shape.map(x=>x[0]))+1;
+  let cols=Math.max(...p.shape.map(x=>x[1]))+1;
+  wrap.style.gridTemplateColumns=`repeat(${cols},clamp(19px,5.5vw,25px))`;
+
+  for(let r=0;r<rows;r++){
+   for(let c=0;c<cols;c++){
+    let el=document.createElement("div");
+    let exists=p.shape.some(x=>x[0]===r&&x[1]===c);
+    el.className="piece-cell"+(exists?"":" empty");
+    el.dataset.r=r;
+    el.dataset.c=c;
+    el.style.setProperty("--c",p.color);
+    wrap.appendChild(el);
+   }
+  }
+
+  tray.appendChild(wrap);
+ });
+}
+
+function validPosition(piece,row,col){
+ return piece.shape.every(([r,c])=>{
+  let rr=row+r,cc=col+c;
+  return rr>=0&&rr<10&&cc>=0&&cc<10&&
+  !grid[rr*10+cc];
+ });
+}
+
+function clearPreview(){
+ [...board.children].forEach(cell=>{
+  cell.classList.remove("preview");
+ });
+}
+
+function showPreview(piece,row,col){
+ clearPreview();
+ if(!validPosition(piece,row,col))return;
+ piece.shape.forEach(([r,c])=>{
+  board.children[(row+r)*10+col+c].classList.add("preview");
+ });
+}
+
+function startDrag(event){
+ let wrap=event.target.closest(".piece");
+ if(!wrap)return;
+
+ let index=Number(wrap.dataset.piece);
+ if(!pieces[index]||gameOver)return;
+
+ event.preventDefault();
+
+ let target=event.target.closest(".piece-cell");
+ let grabR=target?Number(target.dataset.r):0;
+ let grabC=target?Number(target.dataset.c):0;
+
+ drag={index,grabR,grabC,pointerId:event.pointerId};
+
+ let p=pieces[index];
+ let rows=Math.max(...p.shape.map(x=>x[0]))+1;
+ let cols=Math.max(...p.shape.map(x=>x[1]))+1;
+
+ let ghost=document.createElement("div");
+ ghost.className="drag-ghost";
+ ghost.style.gridTemplateColumns=`repeat(${cols},27px)`;
+
+ for(let r=0;r<rows;r++){
+  for(let c=0;c<cols;c++){
+   let el=document.createElement("div");
+   el.className="piece-cell"+(p.shape.some(x=>x[0]===r&&x[1]===c)?"":" empty");
+   el.style.setProperty("--c",p.color);
+   ghost.appendChild(el);
+  }
+ }
+
+ document.body.appendChild(ghost);
+ drag.ghost=ghost;
+ moveDrag(event);
+}
+
+function moveDrag(event){
+ if(!drag)return;
+ event.preventDefault();
+
+ drag.ghost.style.left=event.clientX+"px";
+ drag.ghost.style.top=(event.clientY-55)+"px";
+
+ let element=document.elementFromPoint(event.clientX,event.clientY);
+ let cell=element?.closest(".cell");
+
+ if(cell&&board.contains(cell)){
+  let index=Number(cell.dataset.index);
+  let row=Math.floor(index/10)-drag.grabR;
+  let col=index%10-drag.grabC;
+  drag.row=row;
+  drag.col=col;
+  showPreview(pieces[drag.index],row,col);
+ }else{
+  drag.row=null;
+  drag.col=null;
+  clearPreview();
+ }
+}
+
+function endDrag(event){
+ if(!drag)return;
+ let current=drag;
+ drag=null;
+
+ current.ghost.remove();
+ clearPreview();
+
+ if(current.row!==null&&current.row!==undefined&&
+ validPosition(pieces[current.index],current.row,current.col)){
+  place(current.index,current.row,current.col);
+ }else{
+  say("Try another space.");
+ }
+}
+
+tray.addEventListener("pointerdown",startDrag);
+window.addEventListener("pointermove",moveDrag,{passive:false});
+window.addEventListener("pointerup",endDrag);
+window.addEventListener("pointercancel",endDrag);
+
+function place(pieceIndex,row,col){
+ if(gameOver)return;
+
+ let p=pieces[pieceIndex];
+ if(!p||!validPosition(p,row,col))return;
+
+ p.shape.forEach(([r,c])=>{
+  grid[(row+r)*10+col+c]=p.color;
+ });
+
+ score+=p.shape.length;
+ sound(550,.08);
+ vibrate();
+
+ let rows=[];
+ let cols=[];
+
+ for(let r=0;r<10;r++){
+  if(grid.slice(r*10,r*10+10).every(Boolean))rows.push(r);
+ }
+ for(let c=0;c<10;c++){
+  if(grid.filter((v,i)=>i%10===c).every(Boolean))cols.push(c);
+ }
+
+ let cleared=new Set();
+
+ rows.forEach(r=>{
+  for(let c=0;c<10;c++)cleared.add(r*10+c);
+ });
+ cols.forEach(c=>{
+  for(let r=0;r<10;r++)cleared.add(r*10+c);
+ });
+
+ if(cleared.size){
+  cleared.forEach(i=>grid[i]=null);
+  score+=cleared.size*2;
+  say("Fantastic! Lines cleared! 🎉");
+  sound(850,.2);
+ }else{
+  say("Block placed!");
+ }
+
+ if(score>best){
+  best=score;
+  localStorage.setItem("crateBest",best);
+ }
+
+ pieces[pieceIndex]=null;
+ draw();
+
+ if(pieces.every(p=>!p)){
+  newPieces();
+  say("New blocks! Keep going!");
+ }
+
+ drawPieces();
+ checkGame();
+}
+
+function checkGame(){
+ if(infinite)return;
+
+ let canFit=pieces.some(p=>p&&
+ grid.some((_,i)=>validPosition(p,Math.floor(i/10),i%10))
+ );
+
+ if(!canFit){
+  gameOver=true;
+  say("Game over! Press Restart to play again.");
+  sound(180,.4);
+ }
+}
+
+function restart(){
+ grid=Array(100).fill(null);
+ score=0;
+ gameOver=false;
+ makeBoard();
+ newPieces();
+ say("New game! Drag your blocks.");
+ sound(650,.1);
+}
+
+function openSettings(){
+ document.getElementById("settings").style.display="flex";
+}
+function closeSettings(){
+ document.getElementById("settings").style.display="none";
+}
+function showDeveloper(){
+ closeSettings();
+ document.getElementById("developer").style.display="flex";
+}
+function closeDeveloper(){
+ document.getElementById("developer").style.display="none";
+}
+function login(){
+ if(document.getElementById("pin").value==="4983"){
+  document.getElementById("login").style.display="none";
+  document.getElementById("tools").style.display="block";
+ }else alert("Incorrect PIN");
+}
+function setScore(){
+ score=Math.max(0,Number(document.getElementById("scoreInput").value)||0);
+ if(score>best){
+  best=score;
+  localStorage.setItem("crateBest",best);
+ }
+ draw();
+}
+function addScore(){
+ score+=1000;
+ if(score>best){
+  best=score;
+  localStorage.setItem("crateBest",best);
+ }
+ draw();
+}
+function clearBoard(){
+ grid=Array(100).fill(null);
+ draw();
+ say("Board cleared!");
+}
+document.getElementById("infinite").onchange=e=>{
+ infinite=e.target.checked;
+ say(infinite?"Infinite mode enabled":"Infinite mode disabled");
+};
+document.getElementById("volume").oninput=e=>{
+ document.getElementById("volumeText").textContent=e.target.value+"%";
+};
+document.getElementById("lightMode").onchange=e=>{
+ document.body.classList.toggle("light",e.target.checked);
+};
+
+makeBoard();
+newPieces();
+draw();
+</script>
+
+<script>
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./service-worker.js")
+   .catch(error=>console.log("Offline setup:",error));
+ });
+}
+</script>
+</body>
+</html>
