@@ -70,6 +70,28 @@ body.dark{background:radial-gradient(ellipse at 50% 0%,#40558c 0%,#25396e 48%,#1
 @media(max-height:720px){.topbar{height:52px}.stats{margin-bottom:9px}.tray{min-height:95px}.piece{min-height:80px}.message{padding-top:7px}}
 @media(max-width:380px){.app{padding-left:8px;padding-right:8px}.stats{gap:8px}.stat{padding:8px 10px}.bottom{gap:7px}.action{padding:10px 13px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* CrateStack finish: responsive jewel-board presentation and selectable palettes */
+body{transition:background .25s ease}
+body[data-theme="brown"]{background:radial-gradient(ellipse at 50% 0%,#9a6a43 0%,#70482f 42%,#3b291f 100%)}
+body[data-theme="brown"] .stat{background:linear-gradient(145deg,#89603e,#54351f);border-color:#e5b47755}
+body[data-theme="brown"] .board-wrap{background:linear-gradient(145deg,#49301f,#261b19);border-color:#d5a36b;box-shadow:0 0 0 2px #261b19,0 10px 0 #352219,0 18px 34px #160d0a99}
+body[data-theme="brown"] .cell{background:linear-gradient(145deg,#4b382f,#38271f);border-color:#241913}
+body[data-theme="brown"] .iconbtn,body[data-theme="brown"] .action{background:linear-gradient(145deg,#9a7049,#624027);border-color:#e7b77a66;box-shadow:0 4px 0 #3b2619,0 7px 14px #160d0a66}
+body[data-theme="brown"] .action.primary{background:linear-gradient(180deg,#63e83b,#1eae25);border-color:#a8ff8e;box-shadow:0 4px 0 #17651d,0 7px 14px #160d0a66}
+body[data-theme="brown"] .message{color:#ffe0b5}
+body[data-theme="brown"] .dev-panel{background:linear-gradient(145deg,#795437,#4d3325);border-color:#e0ad7055}
+.dialog select{max-width:155px;padding:8px 10px;border-radius:9px;border:1px solid #d8ad7c;background:#4d3423;color:#fff4dc;font:inherit;font-weight:800}
+.cell.filled{position:relative;border-radius:5px}
+.cell.filled:after,.piece-cell:not(.empty):after{content:"";display:block;position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,#ffffff20,transparent 48%,#00000010)}
+.piece-cell{position:relative}
+.piece-cell.empty{background:none!important;border:0!important;box-shadow:none!important}
+#board{gap:3px}
+.board-wrap{padding:7px}
+.tray{min-height:clamp(105px,18vh,150px)}
+.piece{min-height:clamp(92px,16vh,125px);padding:7px 5px}
+@media(max-height:650px){.game-area{margin:8px 0}.tray{min-height:85px}.piece{min-height:76px}.topbar{height:48px}.stats{margin:0 0 8px}.stat strong{font-size:24px}}
+@media(max-width:420px){.board-wrap{padding:5px;border-radius:13px}#board{gap:2px}.cell{border-radius:3px}.tray{gap:2px}.piece{padding:4px 2px}}
 </style>
 </head>
 <body>
@@ -88,7 +110,7 @@ body.dark{background:radial-gradient(ellipse at 50% 0%,#40558c 0%,#25396e 48%,#1
 <div class="setting"><span>Sound effects</span><input id="soundOn" type="checkbox" checked></div>
 <div class="setting"><span>Volume</span><input id="volume" type="range" min="0" max="100" value="45"></div>
 <div class="setting"><span>Vibration</span><input id="vibration" type="checkbox" checked></div>
-<div class="setting"><span>Dark board</span><input id="darkMode" type="checkbox"></div><div class="setting"><span>Developer mode</span><input id="developerMode" type="checkbox"></div>
+<div class="setting"><span>Colour theme</span><select id="themeMode" aria-label="Colour theme"><option value="blue">Ocean blue</option><option value="brown">Warm brown</option></select></div><div class="setting"><span>Dark board</span><input id="darkMode" type="checkbox"></div><div class="setting"><span>Developer mode</span><input id="developerMode" type="checkbox"></div>
 <div class="dialog-actions"><button class="action primary" id="closeSettings">Done</button></div>
 </div></div>
 <div class="modal" id="overModal"><div class="dialog">
@@ -114,8 +136,8 @@ const board=$("board"),tray=$("pieces"),wrap=$("boardWrap");
 let cells=Array(SIZE*SIZE).fill(null),score=0,best=Number(localStorage.getItem("crateBest")||0),pieces=[],drag=null,audio=null,gameOver=false,autoTimer=null,undoState=null;
 function saveGame(){try{localStorage.setItem("crateSave",JSON.stringify({cells,score,best,pieces,gameOver}))}catch(e){}}
 function restoreGame(){try{const s=JSON.parse(localStorage.getItem("crateSave")||"null");if(!s||!Array.isArray(s.cells)||s.cells.length!==64||!Array.isArray(s.pieces)||s.pieces.length!==3)return false;cells=s.cells;score=Number(s.score)||0;best=Math.max(Number(s.best)||0,best);pieces=s.pieces;gameOver=false;return true}catch(e){return false}}
-function saveSettings(){const s={sound:$("soundOn").checked,volume:$("volume").value,vibration:$("vibration").checked,dark:$("darkMode").checked,dev:$("developerMode").checked};localStorage.setItem("crateSettings",JSON.stringify(s))}
-function loadSettings(){try{const s=JSON.parse(localStorage.getItem("crateSettings")||"{}");if(typeof s.sound==="boolean")$("soundOn").checked=s.sound;if(s.volume!==undefined)$("volume").value=s.volume;if(typeof s.vibration==="boolean")$("vibration").checked=s.vibration;if(typeof s.dark==="boolean")$("darkMode").checked=s.dark;if(typeof s.dev==="boolean")$("developerMode").checked=s.dev;document.body.classList.toggle("dark",$("darkMode").checked);$("devPanel").classList.toggle("show",$("developerMode").checked);$("speedValue").textContent=$("autoSpeed").value+"ms"}catch(e){}}
+function saveSettings(){const s={theme:$("themeMode").value,sound:$("soundOn").checked,volume:$("volume").value,vibration:$("vibration").checked,dark:$("darkMode").checked,dev:$("developerMode").checked};localStorage.setItem("crateSettings",JSON.stringify(s))}
+function loadSettings(){try{const s=JSON.parse(localStorage.getItem("crateSettings")||"{}");if(s.theme==="brown"||s.theme==="blue"){$("themeMode").value=s.theme;document.body.dataset.theme=s.theme}else document.body.dataset.theme="blue";if(typeof s.sound==="boolean")$("soundOn").checked=s.sound;if(s.volume!==undefined)$("volume").value=s.volume;if(typeof s.vibration==="boolean")$("vibration").checked=s.vibration;if(typeof s.dark==="boolean")$("darkMode").checked=s.dark;if(typeof s.dev==="boolean")$("developerMode").checked=s.dev;document.body.classList.toggle("dark",$("darkMode").checked);$("devPanel").classList.toggle("show",$("developerMode").checked);$("speedValue").textContent=$("autoSpeed").value+"ms"}catch(e){}}
 function say(t){$("message").textContent=t}
 function beep(freq=520,duration=.09){if(!$("soundOn").checked||Number($("volume").value)===0)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();const o=audio.createOscillator(),g=audio.createGain();g.gain.value=Number($("volume").value)/100*.075;o.frequency.value=freq;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration)}catch(e){}}
 function vibrate(){if($("vibration").checked&&navigator.vibrate)navigator.vibrate(22)}
@@ -193,7 +215,7 @@ function toggleAuto(){
 tray.addEventListener("pointerdown",startDrag);window.addEventListener("pointermove",e=>{if(drag){e.preventDefault();updateDrag(e)}},{passive:false});window.addEventListener("pointerup",endDrag);window.addEventListener("pointercancel",endDrag);
 $("restartBtn").onclick=()=>{if(confirm("Start a new game?"))restart()};$("playAgain").onclick=restart;
 $("settingsBtn").onclick=()=>$("settingsModal").classList.add("show");$("closeSettings").onclick=()=>$("settingsModal").classList.remove("show");$("developerMode").onchange=e=>{$("devPanel").classList.toggle("show",e.target.checked);saveSettings()};$("hintBtn").onclick=showHint;$("undoBtn").onclick=undoMove;$("autoBtn").onclick=toggleAuto;$("stopAutoBtn").onclick=stopAuto;$("stepBtn").onclick=()=>{stopAuto();aiStep()};$("autoSpeed").oninput=e=>$("speedValue").textContent=e.target.value+"ms";
-$("darkMode").onchange=e=>{document.body.classList.toggle("dark",e.target.checked);saveSettings()};
+$("darkMode").onchange=e=>{document.body.classList.toggle("dark",e.target.checked);saveSettings()};$("themeMode").onchange=e=>{document.body.dataset.theme=e.target.value;saveSettings()};
 $("volume").oninput=()=>{beep(660,.05);saveSettings()};
 ["soundOn","vibration"].forEach(id=>$(id).addEventListener("change",saveSettings));loadSettings();renderBoard();if(restoreGame()){paint();drawPieces();if(pieces.every(p=>!p))newSet();say("Game restored — keep playing");}else newSet();$("best").textContent=best;
 </script>
