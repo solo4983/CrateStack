@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "cratestack-v1";
+const CACHE_NAME = "cratestack-v2";
 
 const FILES = [
   "./",
