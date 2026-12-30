@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CrateStack</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101323;color:white;font-family:Arial,sans-serif;text-align:center;user-select:none}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px}
+h1{margin:0;color:#8b9cff;font-size:27px}
+button{border:0;border-radius:10px;padding:12px;background:#343c62;color:white;font-weight:bold}
+.stats{display:flex;justify-content:space-around;margin:10px}
+.stat{background:#202740;border-radius:12px;padding:12px;min-width:100px}
+.stat strong{display:block;font-size:22px;color:#a6b5ff;margin-top:5px}
+#board{width:min(92vw,440px);aspect-ratio:1;margin:15px auto;display:grid;grid-template-columns:repeat(10,1fr);gap:3px;background:#252d48;padding:5px;border-radius:12px}
+.cell{background:#151c30;border-radius:4px;aspect-ratio:1}
+.cell.filled{background:var(--c);box-shadow:inset 0 -3px #0003}
+#pieces{display:flex;justify-content:space-around;align-items:center;min-height:125px;padding:10px}
+.piece{display:grid;gap:3px;padding:8px;border:2px solid transparent;border-radius:10px;cursor:pointer}
+.piece.selected{border-color:#fff;background:#343c62}
+.piece-cell{width:23px;height:23px;border-radius:4px;background:var(--c)}
+.empty{visibility:hidden}
+#message{min-height:25px;color:#aab9ff}
+.modal{display:none;position:fixed;inset:0;background:#000c;align-items:center;justify-content:center;padding:20px;z-index:5}
+.panel{background:#202740;border-radius:18px;padding:22px;width:min(100%,350px)}
+.panel h2{margin-top:0}
+.panel button{margin:5px}
+input{padding:12px;border-radius:8px;border:0;width:100%;margin:8px 0;font-size:17px}
+.modrow{margin:12px 0;display:flex;justify-content:space-between;align-items:center}
+footer{padding:12px;color:#818ba9;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>🧱 CrateStack</h1>
+<button onclick="openSettings()">⚙ Settings</button>
+</header>
+<div class="stats">
+<div class="stat">SCORE<strong id="score">0</strong></div>
+<div class="stat">BEST<strong id="best">0</strong></div>
+</div>
+<div id="board"></div>
+<p id="message">Choose a block, then tap the board.</p>
+<div id="pieces"></div>
+<button onclick="restart()">↻ Restart Game</button>
+<footer>CrateStack • Block Puzzle Challenge</footer>
+
+<div class="modal" id="settings">
+<div class="panel">
+<h2>⚙ Settings</h2>
+<button onclick="showDeveloper()">Developer MOD</button>
+<button onclick="closeSettings()">Close</button>
+</div>
+</div>
+
+<div class="modal" id="developer">
+<div class="panel">
+<h2>🔧 Developer MOD</h2>
+<div id="login">
+<p>Enter developer PIN</p>
+<input id="pin" type="password" placeholder="Developer PIN">
+<button onclick="login()">Unlock</button>
+</div>
+<div id="tools" style="display:none">
+<div class="modrow">Change score <input id="scoreInput" type="number" value="1000" style="width:100px"></div>
+<button onclick="setScore()">Set score</button>
+<button onclick="addScore()">+1000 score</button>
+<div class="modrow">Infinite mode <input id="infinite" type="checkbox"></div>
+<button onclick="clearBoard()">Clear board</button>
+<button onclick="restart()">Reset game</button>
+</div>
+<button onclick="closeDeveloper()">Close</button>
+</div>
+</div>
+
+<script>
+const SIZE=10;
+const colors=["#ff6868","#56a9ff","#ffd45c","#a77bff","#58d6a0","#ff9a54"];
+const shapes=[
+[[0,0]],[[0,0],[0,1]],[[0,0],[0,1],[0,2]],
+[[0,0],[1,0],[1,1]],[[0,0],[0,1],[1,0],[1,1]],
+[[0,0],[1,0],[2,0]],[[0,0],[0,1],[0,2],[1,1]],
+[[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[0,3]],
+[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]],
+[[0,0],[0,1],[0,2],[1,2],[2,2]],
+[[0,0],[1,0],[1,1],[2,1]]
+];
+let grid=[],score=0,best=Number(localStorage.getItem("crateBest")||0);
+let pieces=[],selected=-1,infinite=false,gameOver=false;
+const board=document.getElementById("board");
+const tray=document.getElementById("pieces");
+
+function makeBoard(){
+board.innerHTML="";
+for(let i=0;i<100;i++){
+let cell=document.createElement("div");
+cell.className="cell";
+cell.onclick=()=>place(i);
+board.appendChild(cell);
+}
+draw();
+}
+function draw(){
+[...board.children].forEach((el,i)=>{
+el.className="cell"+(grid[i]?" filled":"");
+el.style.setProperty("--c",grid[i]||"");
+});
+document.getElementById("score").textContent=score;
+document.getElementById("best").textContent=best;
+}
+function newPieces(){
+pieces=Array.from({length:3},()=>({
+shape:shapes[Math.floor(Math.random()*shapes.length)],
+color:colors[Math.floor(Math.random()*colors.length)]
+}));
+selected=-1;
+drawPieces();
+}
+function drawPieces(){
+tray.innerHTML="";
+pieces.forEach((p,i)=>{
+let wrap=document.createElement("div");
+wrap.className="piece"+(selected===i?" selected":"");
+wrap.onclick=()=>{selected=i;drawPieces();say("Block selected. Tap a position on the board.");};
+let rows=Math.max(...p.shape.map(x=>x[0]))+1;
+let cols=Math.max(...p.shape.map(x=>x[1]))+1;
+wrap.style.gridTemplateColumns=`repeat(${cols},23px)`;
+for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+let el=document.createElement("div");
+el.className="piece-cell"+(p.shape.some(x=>x[0]===r&&x[1]===c)?"":" empty");
+el.style.setProperty("--c",p.color);
+wrap.appendChild(el);
+}
+tray.appendChild(wrap);
+});
+}
+function place(index){
+if(gameOver||selected<0||!pieces[selected])return;
+let p=pieces[selected],r0=Math.floor(index/10),c0=index%10;
+for(let [r,c] of p.shape){
+let rr=r0+r,cc=c0+c;
+if(rr>=10||cc>=10||grid[rr*10+cc]){
+say("That block doesn't fit there!");
+return;
+}
+}
+for(let [r,c] of p.shape)grid[(r0+r)*10+c0+c]=p.color;
+score+=p.shape.length;
+let rows=[],cols=[];
+for(let r=0;r<10;r++)if(grid.slice(r*10,r*10+10).every(Boolean))rows.push(r);
+for(let c=0;c<10;c++)if(grid.filter((v,i)=>i%10===c).every(Boolean))cols.push(c);
+let cleared=new Set();
+rows.forEach(r=>{for(let c=0;c<10;c++)cleared.add(r*10+c)});
+cols.forEach(c=>{for(let r=0;r<10;r++)cleared.add(r*10+c)});
+if(cleared.size){
+cleared.forEach(i=>grid[i]=null);
+score+=cleared.size*2;
+say("Great! Lines cleared!");
+}
+if(score>best){best=score;localStorage.setItem("crateBest",best)}
+pieces[selected]=null;
+draw();
+drawPieces();
+if(pieces.every(x=>!x)){
+newPieces();
+}
+checkGame();
+}
+function checkGame(){
+if(infinite)return;
+let canFit=pieces.some(p=>p&&grid.some((_,i)=>{
+let r=Math.floor(i/10),c=i%10;
+return p.shape.every(([a,b])=>r+a<10&&c+b<10&&!grid[(r+a)*10+c+b]);
+}));
+if(!canFit){
+gameOver=true;
+say("Game over! Press Restart to play again.");
+}
+}
+function restart(){
+grid=Array(100).fill(null);
+score=0;gameOver=false;
+makeBoard();newPieces();say("New game started!");
+}
+function say(s){document.getElementById("message").textContent=s}
+function openSettings(){document.getElementById("settings").style.display="flex"}
+function closeSettings(){document.getElementById("settings").style.display="none"}
+function showDeveloper(){
+closeSettings();
+document.getElementById("developer").style.display="flex";
+}
+function closeDeveloper(){document.getElementById("developer").style.display="none"}
+function login(){
+if(document.getElementById("pin").value==="4983"){
+document.getElementById("login").style.display="none";
+document.getElementById("tools").style.display="block";
+}else alert("Incorrect PIN");
+}
+function setScore(){
+score=Math.max(0,Number(document.getElementById("scoreInput").value)||0);
+if(score>best){best=score;localStorage.setItem("crateBest",best)}
+draw();say("Score updated!");
+}
+function addScore(){
+score+=1000;
+if(score>best){best=score;localStorage.setItem("crateBest",best)}
+draw();say("1000 points added!");
+}
+function clearBoard(){
+grid=Array(100).fill(null);draw();say("Board cleared!");
+}
+document.getElementById("infinite").onchange=e=>{
+infinite=e.target.checked;
+say(infinite?"Infinite mode enabled":"Infinite mode disabled");
+};
+makeBoard();newPieces();draw();
+</script>
+</body>
+</html>
