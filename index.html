@@ -34,7 +34,7 @@ button{font:inherit;border:0;cursor:pointer}
 .piece-cell.empty{visibility:hidden}
 .drag-ghost{position:fixed;z-index:99;pointer-events:none;display:grid;gap:5px;filter:drop-shadow(0 7px 5px #172d3650);opacity:.96;transform:none}
 .drag-ghost .piece-cell{width:var(--piece-cell,35px);height:var(--piece-cell,35px)}
-.bottom{display:flex;justify-content:center;gap:10px;padding:4px 0 18px}
+.bottom{display:flex;justify-content:center;gap:10px;padding:4px 0 12px;flex-wrap:wrap}.dev-panel{display:none;background:var(--panel);border:1px solid #e5d9c8;border-radius:16px;padding:12px;margin:0 0 16px;box-shadow:var(--shadow)}.dev-panel.show{display:block}.dev-title{font-size:11px;font-weight:950;letter-spacing:1.5px;color:var(--muted);margin-bottom:9px}.dev-actions{display:flex;gap:8px;flex-wrap:wrap}.dev-actions .action{padding:10px 13px;font-size:13px}.speed-row{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;font-weight:800}.speed-row input{flex:1;accent-color:#e99550}
 .action{background:#fffaf1;color:var(--ink);border-radius:14px;padding:12px 18px;font-weight:850;box-shadow:var(--shadow)}
 .action.primary{background:#e99550;color:white}
 .modal{display:none;position:fixed;inset:0;z-index:120;background:#152d36a8;align-items:center;justify-content:center;padding:18px}
@@ -66,14 +66,14 @@ body.dark .setting{border-color:#3c535a}
 <div class="message" id="message">Drag a block onto the board</div>
 <div class="tray" id="pieces"></div>
 </section>
-<div class="bottom"><button class="action" id="restartBtn">↻ Restart</button></div>
+<div class="bottom"><button class="action" id="hintBtn">✦ Hint</button><button class="action" id="restartBtn">↻ Restart</button></div><section class="dev-panel" id="devPanel"><div class="dev-title">DEVELOPER LAB</div><div class="dev-actions"><button class="action primary" id="autoBtn">▶ Auto play</button><button class="action" id="stepBtn">Next move</button><button class="action" id="stopAutoBtn">Stop</button></div><div class="speed-row"><span>AI speed</span><input id="autoSpeed" type="range" min="150" max="1600" step="50" value="650"><span id="speedValue">650ms</span></div></section>
 </main>
 <div class="modal" id="settingsModal"><div class="dialog">
 <h2>Game settings</h2>
 <div class="setting"><span>Sound effects</span><input id="soundOn" type="checkbox" checked></div>
 <div class="setting"><span>Volume</span><input id="volume" type="range" min="0" max="100" value="45"></div>
 <div class="setting"><span>Vibration</span><input id="vibration" type="checkbox" checked></div>
-<div class="setting"><span>Dark board</span><input id="darkMode" type="checkbox"></div>
+<div class="setting"><span>Dark board</span><input id="darkMode" type="checkbox"></div><div class="setting"><span>Developer mode</span><input id="developerMode" type="checkbox"></div>
 <div class="dialog-actions"><button class="action primary" id="closeSettings">Done</button></div>
 </div></div>
 <div class="modal" id="overModal"><div class="dialog">
@@ -96,7 +96,7 @@ const SHAPES=[
 ];
 const $=id=>document.getElementById(id);
 const board=$("board"),tray=$("pieces"),wrap=$("boardWrap");
-let cells=Array(SIZE*SIZE).fill(null),score=0,best=Number(localStorage.getItem("crateBest")||0),pieces=[],drag=null,audio=null,gameOver=false;
+let cells=Array(SIZE*SIZE).fill(null),score=0,best=Number(localStorage.getItem("crateBest")||0),pieces=[],drag=null,audio=null,gameOver=false,autoTimer=null;
 function say(t){$("message").textContent=t}
 function beep(freq=520,duration=.09){if(!$("soundOn").checked||Number($("volume").value)===0)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();const o=audio.createOscillator(),g=audio.createGain();g.gain.value=Number($("volume").value)/100*.075;o.frequency.value=freq;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration)}catch(e){}}
 function vibrate(){if($("vibration").checked&&navigator.vibrate)navigator.vibrate(22)}
@@ -117,11 +117,59 @@ function startDrag(e){const holder=e.target.closest(".piece");if(!holder)return;
 function endDrag(e){if(!drag)return;updateDrag(e);const d=drag;drag=null;d.ghost.remove();[...tray.children].forEach(x=>x.classList.remove("selected"));clearPreview();if(d.row!==null&&fitsShape(d.shape,d.row,d.col))place(d.index,d.row,d.col)}
 function place(index,row,col){const p=pieces[index];if(!p||!fits(p,row,col))return;p.shape.forEach(([r,c])=>cells[(row+r)*SIZE+col]=p.color);score+=p.shape.length*10;const rows=[],cols=[];for(let r=0;r<SIZE;r++)if(cells.slice(r*SIZE,r*SIZE+SIZE).every(Boolean))rows.push(r);for(let c=0;c<SIZE;c++)if(cells.filter((v,i)=>i%SIZE===c).every(Boolean))cols.push(c);const cleared=new Set();rows.forEach(r=>{for(let c=0;c<SIZE;c++)cleared.add(r*SIZE+c)});cols.forEach(c=>{for(let r=0;r<SIZE;r++)cleared.add(r*SIZE+c)});if(cleared.size){cleared.forEach(i=>cells[i]=null);score+=cleared.size*10+rows.length*100+cols.length*100;say("Beautiful! Line cleared ✨");beep(820,.16)}else{say("Nice placement!");beep(560,.07)}pieces[index]=null;if(score>best){best=score;localStorage.setItem("crateBest",String(best))}paint();drawPieces();vibrate();if(pieces.every(p=>!p)){say("Fresh blocks! Keep going");newSet()}else checkMoves()}
 function hasMove(p){for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)if(fits(p,r,c))return true;return false}
-function checkMoves(){if(pieces.some(p=>p&&hasMove(p)))return;gameOver=true;$("finalScore").textContent=score;$("overModal").classList.add("show");beep(220,.25)}
-function restart(){cells=Array(64).fill(null);score=0;gameOver=false;$("overModal").classList.remove("show");renderBoard();newSet();say("Drag a block onto the board");beep(620,.07)}
+function checkMoves(){if(pieces.some(p=>p&&hasMove(p)))return;stopAuto();gameOver=true;$("finalScore").textContent=score;$("overModal").classList.add("show");beep(220,.25)}
+function restart(){stopAuto();cells=Array(64).fill(null);score=0;gameOver=false;$("overModal").classList.remove("show");renderBoard();newSet();say("Drag a block onto the board");beep(620,.07)}
+function bestAIMove(){
+ let bestMove=null,bestValue=-Infinity;
+ pieces.forEach((p,index)=>{if(!p)return;
+  for(let row=0;row<SIZE;row++)for(let col=0;col<SIZE;col++){
+   if(!fits(p,row,col))continue;
+   const next=cells.slice();p.shape.forEach(([r,c])=>next[(row+r)*SIZE+col+c]=p.color);
+   let fullRows=0,fullCols=0;
+   for(let r=0;r<SIZE;r++)if(next.slice(r*SIZE,r*SIZE+SIZE).every(Boolean))fullRows++;
+   for(let x=0;x<SIZE;x++){let full=true;for(let y=0;y<SIZE;y++)if(!next[y*SIZE+x]){full=false;break}if(full)fullCols++}
+   const value=(fullRows+fullCols)*10000+(fullRows+fullCols)*100+p.shape.length*3-(Math.abs(row-3.5)+Math.abs(col-3.5));
+   if(value>bestValue){bestValue=value;bestMove={index,row,col}}
+  }
+ });
+ return bestMove;
+}
+function showHint(){
+ if(gameOver)return;
+ const move=bestAIMove();clearPreview();
+ if(!move){say("No valid move available");return}
+ const p=pieces[move.index];
+ p.shape.forEach(([r,c])=>{const el=board.children[(move.row+r)*SIZE+move.col+c];el.style.setProperty("--tile",p.color);el.classList.add("preview")});
+ say("Hint: highlighted placement");
+ setTimeout(()=>{if(!drag)clearPreview()},1100);
+}
+function aiStep(){
+ if(gameOver)return false;
+ const move=bestAIMove();
+ if(!move){checkMoves();return false}
+ place(move.index,move.row,move.col);
+ return !gameOver;
+}
+function stopAuto(){
+ if(autoTimer!==null){clearTimeout(autoTimer);autoTimer=null}
+ $("autoBtn").textContent="▶ Auto play";
+}
+function autoTick(){
+ autoTimer=null;
+ if(gameOver)return;
+ if(!aiStep())return;
+ autoTimer=setTimeout(autoTick,Number($("autoSpeed").value));
+ $("autoBtn").textContent="Ⅱ Pause";
+}
+function toggleAuto(){
+ if(autoTimer!==null){stopAuto();return}
+ if(gameOver)return;
+ $("autoBtn").textContent="Ⅱ Pause";
+ autoTimer=setTimeout(autoTick,120);
+}
 tray.addEventListener("pointerdown",startDrag);window.addEventListener("pointermove",e=>{if(drag){e.preventDefault();updateDrag(e)}},{passive:false});window.addEventListener("pointerup",endDrag);window.addEventListener("pointercancel",endDrag);
 $("restartBtn").onclick=()=>{if(confirm("Start a new game?"))restart()};$("playAgain").onclick=restart;
-$("settingsBtn").onclick=()=>$("settingsModal").classList.add("show");$("closeSettings").onclick=()=>$("settingsModal").classList.remove("show");
+$("settingsBtn").onclick=()=>$("settingsModal").classList.add("show");$("closeSettings").onclick=()=>$("settingsModal").classList.remove("show");$("developerMode").onchange=e=>$("devPanel").classList.toggle("show",e.target.checked);$("hintBtn").onclick=showHint;$("autoBtn").onclick=toggleAuto;$("stopAutoBtn").onclick=stopAuto;$("stepBtn").onclick=()=>{stopAuto();aiStep()};$("autoSpeed").oninput=e=>$("speedValue").textContent=e.target.value+"ms";
 $("darkMode").onchange=e=>document.body.classList.toggle("dark",e.target.checked);
 $("volume").oninput=()=>beep(660,.05);
 renderBoard();newSet();$("best").textContent=best;
