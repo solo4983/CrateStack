@@ -177,9 +177,9 @@ function toggleAuto(){
 }
 tray.addEventListener("pointerdown",startDrag);window.addEventListener("pointermove",e=>{if(drag){e.preventDefault();updateDrag(e)}},{passive:false});window.addEventListener("pointerup",endDrag);window.addEventListener("pointercancel",endDrag);
 $("restartBtn").onclick=()=>{if(confirm("Start a new game?"))restart()};$("playAgain").onclick=restart;
-$("settingsBtn").onclick=()=>$("settingsModal").classList.add("show");$("closeSettings").onclick=()=>$("settingsModal").classList.remove("show");$("developerMode").onchange=e=>$("devPanel").classList.toggle("show",e.target.checked);$("hintBtn").onclick=showHint;$("undoBtn").onclick=undoMove;$("autoBtn").onclick=toggleAuto;$("stopAutoBtn").onclick=stopAuto;$("stepBtn").onclick=()=>{stopAuto();aiStep()};$("autoSpeed").oninput=e=>$("speedValue").textContent=e.target.value+"ms";
-$("darkMode").onchange=e=>document.body.classList.toggle("dark",e.target.checked);
-$("volume").oninput=()=>beep(660,.05);
+$("settingsBtn").onclick=()=>$("settingsModal").classList.add("show");$("closeSettings").onclick=()=>$("settingsModal").classList.remove("show");$("developerMode").onchange=e=>{$("devPanel").classList.toggle("show",e.target.checked);saveSettings()};$("hintBtn").onclick=showHint;$("undoBtn").onclick=undoMove;$("autoBtn").onclick=toggleAuto;$("stopAutoBtn").onclick=stopAuto;$("stepBtn").onclick=()=>{stopAuto();aiStep()};$("autoSpeed").oninput=e=>$("speedValue").textContent=e.target.value+"ms";
+$("darkMode").onchange=e=>{document.body.classList.toggle("dark",e.target.checked);saveSettings()};
+$("volume").oninput=()=>{beep(660,.05);saveSettings()};
 loadSettings();renderBoard();if(restoreGame()){paint();drawPieces();if(pieces.every(p=>!p))newSet();say("Game restored — keep playing");}else newSet();$("best").textContent=best;
 </script>
 <script>
