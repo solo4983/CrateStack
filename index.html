@@ -270,7 +270,7 @@ $("adventureBtn").onclick=()=>enterGame("adventure");
 $("backHome").onclick=()=>{$("gameScreen").classList.remove("active");$("homeScreen").style.display="flex"};
 $("homeSettings").onclick=()=>$("settingsModal").classList.add("show");
 $("moreGamesBtn").onclick=()=>say("More games are coming soon!");
-\ntray.addEventListener("pointerdown",startDrag);window.addEventListener("pointermove",e=>{if(drag){e.preventDefault();updateDrag(e)}},{passive:false});window.addEventListener("pointerup",endDrag);window.addEventListener("pointercancel",endDrag);
+tray.addEventListener("pointerdown",startDrag);window.addEventListener("pointermove",e=>{if(drag){e.preventDefault();updateDrag(e)}},{passive:false});window.addEventListener("pointerup",endDrag);window.addEventListener("pointercancel",endDrag);
 $("restartBtn").onclick=()=>{if(confirm("Start a new game?"))restart()};$("playAgain").onclick=restart;
 $("settingsBtn").onclick=()=>$("settingsModal").classList.add("show");$("closeSettings").onclick=()=>$("settingsModal").classList.remove("show");$("developerMode").onchange=e=>{$("devPanel").classList.toggle("show",e.target.checked);saveSettings()};$("hintBtn").onclick=showHint;$("undoBtn").onclick=undoMove;$("autoBtn").onclick=toggleAuto;$("stopAutoBtn").onclick=stopAuto;$("stepBtn").onclick=()=>{stopAuto();aiStep()};$("autoSpeed").oninput=e=>$("speedValue").textContent=e.target.value+"ms";
 $("darkMode").onchange=e=>{document.body.classList.toggle("dark",e.target.checked);saveSettings()};$("themeMode").onchange=e=>{document.body.dataset.theme=e.target.value;saveSettings()};
