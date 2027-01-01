@@ -1,4 +1,4 @@
-const CACHE_NAME = "cratestack-v5";
+const CACHE_NAME = "cratestack-v6";
 const FILES = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", event => {
