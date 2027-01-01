@@ -264,7 +264,7 @@ function toggleAuto(){
 }
 
 // Home and mode navigation
-function enterGame(mode){$("homeScreen").style.display="none";$("gameScreen").classList.add("active");if(mode==="adventure")say("Adventure mode — make every move count!");else say("Drag a block onto the board");}
+function enterGame(mode){$("homeScreen").style.display="none";$("gameScreen").classList.add("active");drawPieces();if(mode==="adventure")say("Adventure mode — make every move count!");else say("Drag a block onto the board");}
 $("classicBtn").onclick=()=>enterGame("classic");
 $("adventureBtn").onclick=()=>enterGame("adventure");
 $("backHome").onclick=()=>{$("gameScreen").classList.remove("active");$("homeScreen").style.display="flex"};
