@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#f4efe5">
+<meta name="theme-color" content="#1764c5">
 <meta name="description" content="CrateStack - a relaxing block puzzle">
 <link rel="manifest" href="./manifest.json">
 <title>CrateStack</title>
@@ -92,11 +92,59 @@ body[data-theme="brown"] .dev-panel{background:linear-gradient(145deg,#795437,#4
 .piece{min-height:clamp(92px,16vh,125px);padding:7px 5px}
 @media(max-height:650px){.game-area{margin:8px 0}.tray{min-height:85px}.piece{min-height:76px}.topbar{height:48px}.stats{margin:0 0 8px}.stat strong{font-size:24px}}
 @media(max-width:420px){.board-wrap{padding:5px;border-radius:13px}#board{gap:2px}.cell{border-radius:3px}.tray{gap:2px}.piece{padding:4px 2px}}
+
+/* Main menu inspired by the supplied mobile-game reference */
+.meta-theme{color-scheme:dark}
+body{background:linear-gradient(165deg,#173eae 0%,#1268c9 53%,#098ed4 100%)}
+body:before{opacity:.12}
+.home-screen{min-height:100svh;width:100%;display:flex;flex-direction:column;align-items:center;position:relative;padding:clamp(24px,6vh,70px) 20px max(24px,env(safe-area-inset-bottom));overflow:hidden}
+.home-screen:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,#4ca7ff33,transparent 55%);pointer-events:none}
+.home-settings{position:absolute;right:20px;top:max(18px,env(safe-area-inset-top));background:#1456b9;border:1px solid #9bd5ff66;box-shadow:0 5px 0 #103d91}
+.home-logo{position:relative;text-align:center;margin-top:clamp(45px,9vh,115px);filter:drop-shadow(0 8px 3px #092f7770)}
+.logo-word{font-size:clamp(47px,12vw,76px);font-weight:1000;letter-spacing:-4px;line-height:.98;font-style:italic;text-shadow:0 4px 0 #092b79,0 7px 10px #092b7966}
+.logo-word span{display:inline-block;-webkit-text-stroke:1px #ffffff38}
+.logo-orange{color:#ff9b19}.logo-cyan{color:#21c8f1}.logo-red{color:#ff424f}.logo-yellow{color:#ffd12d}.logo-purple{color:#a45cff}
+.logo-sub{font-size:clamp(40px,10vw,62px);font-weight:1000;font-style:italic;letter-spacing:3px;color:#28d8ff;line-height:.9;text-shadow:0 4px 0 #0a4b9c}
+.logo-tag{font-size:12px;font-weight:950;font-style:italic;letter-spacing:2px;color:#a8dcff;margin-top:13px}
+.home-actions{width:min(100%,340px);display:grid;gap:18px;margin-top:auto;margin-bottom:auto;padding-top:clamp(70px,13vh,145px)}
+.home-button{height:66px;border-radius:15px;color:#fff;font-size:clamp(19px,5vw,25px);font-weight:1000;font-style:italic;text-shadow:0 2px 2px #0003;box-shadow:0 6px 0 #0b3b8b,0 10px 16px #052d6b66;border:1px solid #ffffff5c;display:flex;align-items:center;justify-content:center;gap:18px}
+.home-button span{font-size:30px;font-style:normal}
+.home-button.adventure{background:linear-gradient(180deg,#ffbd27,#ef8500);box-shadow:0 6px 0 #a34d00,0 10px 16px #052d6b66}
+.home-button.classic{background:linear-gradient(180deg,#27e0b5,#08a98f);box-shadow:0 6px 0 #08715f,0 10px 16px #052d6b66}
+.home-button.more{background:linear-gradient(180deg,#25c9ed,#0788ca);box-shadow:0 6px 0 #07558e,0 10px 16px #052d6b66}
+.home-button:active{transform:translateY(3px);filter:brightness(1.08)}
+.home-footer{display:flex;gap:48px;justify-content:center;margin-top:20px}
+.mini-game-icon{width:76px;height:76px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,#ffe46a,#ff9e27);border:4px solid #8ddcff;box-shadow:0 5px 0 #12418e,0 8px 12px #062c6b66;font-size:32px}
+.mini-game-icon small{font-size:8px;font-weight:1000;color:#fff;background:#496fc5;border-radius:8px;padding:2px 5px;margin-top:2px}
+.home-note{margin-top:24px;color:#bde5ff;font-size:11px;font-weight:800;letter-spacing:1px;text-align:center}
+.game-screen{display:none;width:100%}.game-screen.active{display:contents}
+.game-screen .brand{font-size:22px}
+.game-screen .topbar{gap:10px}
+.game-screen .board-wrap{width:min(100%,520px)}
+.game-screen .stat{background:linear-gradient(145deg,#245db2,#153c86)}
+.game-screen .cell{background:linear-gradient(145deg,#192b61,#152454)}
+.game-screen .cell.filled,.game-screen .piece-cell{border-radius:5px;box-shadow:inset 0 3px 0 #ffffffa0,inset 0 -5px 0 #06144366,0 3px 5px #07143d88}
+.game-screen .tray{justify-content:space-evenly}
+.game-screen .message{color:#d8efff}
+#backHome{font-size:18px}
+@media(max-height:760px){.home-logo{margin-top:45px}.home-actions{padding-top:65px;gap:13px}.home-button{height:58px}.home-footer{margin-top:12px}.mini-game-icon{width:64px;height:64px}}
 </style>
 </head>
 <body>
 <main class="app">
-<header class="topbar"><div class="brand">CRATE<span>STACK</span></div><button class="iconbtn" id="settingsBtn" aria-label="Settings">⚙</button></header>
+<section class="home-screen" id="homeScreen">
+  <button class="iconbtn home-settings" id="homeSettings" aria-label="Settings">⚙</button>
+  <div class="home-logo"><div class="logo-word"><span class="logo-orange">C</span><span class="logo-cyan">R</span><span class="logo-red">A</span><span class="logo-yellow">T</span><span class="logo-purple">E</span></div><div class="logo-sub">STACK</div><div class="logo-tag">BLOCK PUZZLE ADVENTURE</div></div>
+  <div class="home-actions">
+    <button class="home-button adventure" id="adventureBtn"><span>◷</span> Adventure</button>
+    <button class="home-button classic" id="classicBtn"><span>∞</span> Classic</button>
+    <button class="home-button more" id="moreGamesBtn"><span>🎮</span> More Games</button>
+  </div>
+  <div class="home-footer"><div class="mini-game-icon">🧩<small>CRATESTACK</small></div><div class="mini-game-icon">💎<small>BLOCK GEMS</small></div></div>
+  <div class="home-note">Place blocks • Clear lines • Beat your best</div>
+</section>
+<section class="game-screen" id="gameScreen">
+<header class="topbar"><button class="iconbtn" id="backHome" aria-label="Home">⌂</button><div class="brand">CRATE<span>STACK</span></div><button class="iconbtn" id="settingsBtn" aria-label="Settings">⚙</button></header>
 <section class="stats"><div class="stat"><small>SCORE</small><strong id="score">0</strong></div><div class="stat"><small>BEST</small><strong id="best">0</strong></div></section>
 <section class="game-area">
 <div class="board-wrap" id="boardWrap"><div id="board" aria-label="8 by 8 block puzzle board"></div></div>
@@ -104,6 +152,8 @@ body[data-theme="brown"] .dev-panel{background:linear-gradient(145deg,#795437,#4
 <div class="tray" id="pieces"></div>
 </section>
 <div class="bottom"><button class="action" id="undoBtn">↶ Undo</button><button class="action" id="hintBtn">✦ Hint</button><button class="action" id="restartBtn">↻ Restart</button></div><section class="dev-panel" id="devPanel"><div class="dev-title">DEVELOPER LAB</div><div class="dev-actions"><button class="action primary" id="autoBtn">▶ Auto play</button><button class="action" id="stepBtn">Next move</button><button class="action" id="stopAutoBtn">Stop</button></div><div class="speed-row"><span>AI speed</span><input id="autoSpeed" type="range" min="150" max="1600" step="50" value="650"><span id="speedValue">650ms</span></div></section>
+
+</section>
 </main>
 <div class="modal" id="settingsModal"><div class="dialog">
 <h2>Game settings</h2>
@@ -212,7 +262,15 @@ function toggleAuto(){
  $("autoBtn").textContent="Ⅱ Pause";
  autoTimer=setTimeout(autoTick,120);
 }
-tray.addEventListener("pointerdown",startDrag);window.addEventListener("pointermove",e=>{if(drag){e.preventDefault();updateDrag(e)}},{passive:false});window.addEventListener("pointerup",endDrag);window.addEventListener("pointercancel",endDrag);
+
+// Home and mode navigation
+function enterGame(mode){$("homeScreen").style.display="none";$("gameScreen").classList.add("active");if(mode==="adventure")say("Adventure mode — make every move count!");else say("Drag a block onto the board");}
+$("classicBtn").onclick=()=>enterGame("classic");
+$("adventureBtn").onclick=()=>enterGame("adventure");
+$("backHome").onclick=()=>{$("gameScreen").classList.remove("active");$("homeScreen").style.display="flex"};
+$("homeSettings").onclick=()=>$("settingsModal").classList.add("show");
+$("moreGamesBtn").onclick=()=>say("More games are coming soon!");
+\ntray.addEventListener("pointerdown",startDrag);window.addEventListener("pointermove",e=>{if(drag){e.preventDefault();updateDrag(e)}},{passive:false});window.addEventListener("pointerup",endDrag);window.addEventListener("pointercancel",endDrag);
 $("restartBtn").onclick=()=>{if(confirm("Start a new game?"))restart()};$("playAgain").onclick=restart;
 $("settingsBtn").onclick=()=>$("settingsModal").classList.add("show");$("closeSettings").onclick=()=>$("settingsModal").classList.remove("show");$("developerMode").onchange=e=>{$("devPanel").classList.toggle("show",e.target.checked);saveSettings()};$("hintBtn").onclick=showHint;$("undoBtn").onclick=undoMove;$("autoBtn").onclick=toggleAuto;$("stopAutoBtn").onclick=stopAuto;$("stepBtn").onclick=()=>{stopAuto();aiStep()};$("autoSpeed").oninput=e=>$("speedValue").textContent=e.target.value+"ms";
 $("darkMode").onchange=e=>{document.body.classList.toggle("dark",e.target.checked);saveSettings()};$("themeMode").onchange=e=>{document.body.dataset.theme=e.target.value;saveSettings()};
